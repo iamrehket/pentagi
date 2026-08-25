@@ -4,6 +4,7 @@ import { enUS } from 'date-fns/locale';
 const PROVIDER_LABELS: Record<string, string> = {
     github: 'GitHub',
     google: 'Google',
+    oidc: 'SSO',
 };
 
 export const formatAccountProvider = (provider?: string): null | string =>

@@ -6,6 +6,7 @@ describe('formatAccountProvider', () => {
     it('names the providers the product knows', () => {
         expect(formatAccountProvider('github')).toBe('GitHub');
         expect(formatAccountProvider('google')).toBe('Google');
+        expect(formatAccountProvider('oidc')).toBe('SSO');
     });
 
     it('passes an unknown provider through rather than hiding it', () => {
