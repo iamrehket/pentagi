@@ -410,6 +410,10 @@ func (f *fakeOAuthClient) RefreshToken(context.Context, string) (*oauth2.Token, 
 
 func (f *fakeOAuthClient) AuthCodeURL(string, ...oauth2.AuthCodeOption) string { return "" }
 
+func (f *fakeOAuthClient) AuthCodeOptions(string) []oauth2.AuthCodeOption { return nil }
+
+func (f *fakeOAuthClient) CallbackSameSite() http.SameSite { return http.SameSiteLaxMode }
+
 func newOAuthServiceVerified(db *gorm.DB, email string, verified bool) *AuthService {
 	return &AuthService{
 		cfg:   AuthServiceConfig{BaseURL: "/", SessionTimeout: 3600},
