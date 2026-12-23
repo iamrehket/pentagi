@@ -680,6 +680,7 @@ These settings control authentication mechanisms, including cookie-based session
 | OAuthOIDCClientID       | `OAUTH_OIDC_CLIENT_ID`       | *(none)*      | Client ID registered with the OpenID Connect provider  |
 | OAuthOIDCClientSecret   | `OAUTH_OIDC_CLIENT_SECRET`   | *(none)*      | Client secret registered with the OpenID Connect provider |
 | OAuthOIDCScopes         | `OAUTH_OIDC_SCOPES`          | `openid,email,profile` | Comma separated scopes requested from the provider |
+| OAuthOIDCSocket         | `OAUTH_OIDC_SOCKET`          | *(none)*      | Unix socket of a local relay to the issuer. Server-side requests go there as plain HTTP with the original Host |
 
 ### Usage Details
 

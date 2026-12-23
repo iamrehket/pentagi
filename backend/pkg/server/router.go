@@ -175,6 +175,7 @@ func NewRouter(
 			cfg.OAuthOIDCClientSecret,
 			publicURL.String(),
 			cfg.OAuthOIDCScopes,
+			cfg.OAuthOIDCSocket,
 		)
 		cancel()
 		if err != nil {

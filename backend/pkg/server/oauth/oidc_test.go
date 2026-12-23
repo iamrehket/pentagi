@@ -45,6 +45,7 @@ func TestNewOIDCOAuthClientUsesDiscoveredEndpoints(t *testing.T) {
 		"client-secret",
 		"https://pentagi.example.com/api/v1/auth/login-callback",
 		nil,
+		"",
 	)
 	if err != nil {
 		t.Fatalf("NewOIDCOAuthClient() failed: %v", err)
@@ -89,6 +90,7 @@ func TestNewOIDCOAuthClientHonoursCustomScopes(t *testing.T) {
 		"client-secret",
 		"https://pentagi.example.com/api/v1/auth/login-callback",
 		[]string{"openid", "email"},
+		"",
 	)
 	if err != nil {
 		t.Fatalf("NewOIDCOAuthClient() failed: %v", err)
@@ -116,6 +118,7 @@ func TestNewOIDCOAuthClientFailsOnUnreachableIssuer(t *testing.T) {
 		"client-secret",
 		"https://pentagi.example.com/api/v1/auth/login-callback",
 		nil,
+		"",
 	)
 	if err == nil {
 		t.Fatal("NewOIDCOAuthClient() succeeded for an unreachable issuer, want error")

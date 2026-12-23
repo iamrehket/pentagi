@@ -3,6 +3,9 @@ package oauth
 import (
 	"context"
 	"fmt"
+	"net"
+	"net/http"
+	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
@@ -16,6 +19,37 @@ const OIDCProviderName = "oidc"
 // The email scope is what makes the email claim available, and PentAGI matches
 // users by email.
 var DefaultOIDCScopes = []string{oidc.ScopeOpenID, "email", "profile"}
+
+const unixSocketRequestTimeout = 30 * time.Second
+
+// unixSocketTransport sends every request as plain HTTP over a unix socket and
+// keeps the original Host, so a local relay can forward it to the provider.
+type unixSocketTransport struct {
+	base *http.Transport
+}
+
+func (t *unixSocketTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	relayed := req.Clone(req.Context())
+	if relayed.Host == "" {
+		relayed.Host = req.URL.Host
+	}
+	relayed.URL.Scheme = "http"
+	return t.base.RoundTrip(relayed)
+}
+
+// NewUnixSocketHTTPClient returns a client that reaches the identity provider
+// only through the relay listening on socketPath.
+func NewUnixSocketHTTPClient(socketPath string) *http.Client {
+	return &http.Client{
+		Timeout: unixSocketRequestTimeout,
+		Transport: &unixSocketTransport{base: &http.Transport{
+			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+				return (&net.Dialer{}).DialContext(ctx, "unix", socketPath)
+			},
+			IdleConnTimeout: 90 * time.Second,
+		}},
+	}
+}
 
 type oidcTokenClaims struct {
 	Nonce         string `json:"nonce"`
@@ -76,12 +110,21 @@ func newOIDCEmailResolver(provider *oidc.Provider, clientID string) OAuthEmailRe
 // NewOIDCOAuthClient builds an OAuth client for any OpenID Connect provider by
 // reading its discovery document. The issuer is the URL that serves
 // /.well-known/openid-configuration, for example
-// https://keycloak.example.com/realms/pentagi.
+// https://keycloak.example.com/realms/pentagi. With a socketPath, discovery and
+// all later server-side requests go through the relay on that unix socket.
 func NewOIDCOAuthClient(
 	ctx context.Context,
 	issuer, clientID, clientSecret, redirectURL string,
 	scopes []string,
+	socketPath string,
 ) (OAuthClient, error) {
+	var opts []ClientOption
+	if socketPath != "" {
+		httpClient := NewUnixSocketHTTPClient(socketPath)
+		ctx = oidc.ClientContext(ctx, httpClient)
+		opts = append(opts, WithHTTPClient(httpClient))
+	}
+
 	provider, err := oidc.NewProvider(ctx, issuer)
 	if err != nil {
 		return nil, fmt.Errorf("could not create OpenID client for issuer '%s': %w", issuer, err)
@@ -97,5 +140,5 @@ func NewOIDCOAuthClient(
 		RedirectURL:  redirectURL,
 		Scopes:       scopes,
 		Endpoint:     provider.Endpoint(),
-	}, newOIDCEmailResolver(provider, clientID)), nil
+	}, newOIDCEmailResolver(provider, clientID), opts...), nil
 }

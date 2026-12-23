@@ -39,12 +39,27 @@ func WithFormPostCallback() ClientOption {
 	}
 }
 
+// WithHTTPClient sends every server-side request to the provider through client.
+func WithHTTPClient(client *http.Client) ClientOption {
+	return func(o *oauthClient) {
+		o.httpClient = client
+	}
+}
+
 type oauthClient struct {
 	name             string
 	verifier         string
 	conf             *oauth2.Config
 	emailResolver    OAuthEmailResolver
 	formPostCallback bool
+	httpClient       *http.Client
+}
+
+func (o *oauthClient) withHTTPClient(ctx context.Context) context.Context {
+	if o.httpClient == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, oauth2.HTTPClient, o.httpClient)
 }
 
 func NewOAuthClient(name string, conf *oauth2.Config, emailResolver OAuthEmailResolver, opts ...ClientOption) OAuthClient {
@@ -68,20 +83,20 @@ func (o *oauthClient) ResolveEmail(ctx context.Context, nonce string, token *oau
 	if o.emailResolver == nil {
 		return "", false, fmt.Errorf("email resolver is not set")
 	}
-	return o.emailResolver(ctx, nonce, token)
+	return o.emailResolver(o.withHTTPClient(ctx), nonce, token)
 }
 
 func (o *oauthClient) TokenSource(ctx context.Context, token *oauth2.Token) oauth2.TokenSource {
-	return o.conf.TokenSource(ctx, token)
+	return o.conf.TokenSource(o.withHTTPClient(ctx), token)
 }
 
 func (o *oauthClient) Exchange(ctx context.Context, code string, opts ...oauth2.AuthCodeOption) (*oauth2.Token, error) {
 	opts = append(opts, oauth2.VerifierOption(o.verifier))
-	return o.conf.Exchange(ctx, code, opts...)
+	return o.conf.Exchange(o.withHTTPClient(ctx), code, opts...)
 }
 
 func (o *oauthClient) RefreshToken(ctx context.Context, token string) (*oauth2.Token, error) {
-	return o.conf.TokenSource(ctx, &oauth2.Token{RefreshToken: token}).Token()
+	return o.conf.TokenSource(o.withHTTPClient(ctx), &oauth2.Token{RefreshToken: token}).Token()
 }
 
 func (o *oauthClient) AuthCodeURL(state string, opts ...oauth2.AuthCodeOption) string {
