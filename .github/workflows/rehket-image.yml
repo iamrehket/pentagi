@@ -1,0 +1,56 @@
+# Our build of a pinned upstream release plus the commits on this branch.
+# Goes away once upstream ships OpenID Connect login (vxcontrol/pentagi#395).
+name: rehket image
+on:
+  push:
+    branches: [authentik-oidc]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  VERSION: "2.3.0"
+  IMAGE: ghcr.io/iamrehket/pentagi
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with: { go-version-file: backend/go.mod, cache-dependency-path: backend/go.sum }
+      - run: go vet ./pkg/server/... ./pkg/config ./cmd/pentagi
+      - run: go test -race ./...
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm run lint && pnpm run typescript && pnpm run test
+  image:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v6
+        id: build
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ env.VERSION }}-oidc.${{ github.run_number }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          build-args: |
+            PACKAGE_VER=${{ env.VERSION }}
+      - run: echo "$IMAGE:$VERSION-oidc.$GITHUB_RUN_NUMBER@${{ steps.build.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"
