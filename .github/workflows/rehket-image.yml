@@ -18,6 +18,9 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
         with: { go-version-file: backend/go.mod, cache-dependency-path: backend/go.sum }
+      # The installer's tests read files this generates.
+      - run: go run generate.go
+        working-directory: backend/cmd/installer/files
       - run: go vet ./pkg/server/... ./pkg/config ./cmd/pentagi
       - run: go test -race ./...
   frontend:
