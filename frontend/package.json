@@ -136,7 +136,7 @@
         "vite-plugin-html": "^3.2.2",
         "vite-tsconfig-paths": "^6.1.1",
         "vitest": "^4.1.9",
-        "ws": "^8.21.1"
+        "ws": "^8.23.0"
     },
     "packageManager": "pnpm@11.8.0"
 }
